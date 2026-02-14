@@ -1,0 +1,34 @@
+rm(list = ls())
+if (!require("readxl")) install.packages("readxl")
+if (!require("tidyverse")) install.packages("tidyverse")
+library(readxl)
+library(dplyr)
+library(stringr)
+
+# 1. Definir la carpeta donde están los archivos a procesar
+carpeta <- ".\\Historico"
+
+# 2. Listar todos los archivos Excel en esa carpeta
+archivos <- list.files(path = carpeta, pattern = "\\.xlsx$", full.names = TRUE)
+
+# función
+procesar_archivo <- function(ruta) {
+  pestanas <- excel_sheets(ruta)
+  
+  lapply(pestanas, function(p) {
+    fecha <- read_excel(ruta, sheet = p, range = "B5", col_names = FALSE)
+    tasa <- read_excel(ruta, sheet = p, range = "G15", col_names = FALSE)
+
+    data.frame(
+      Fecha = str_replace(as.character(fecha[1,1]), "Fecha Operacion: ", ""),
+      Tasa_Cambio = as.numeric(tasa[1,1])
+    )
+  }) %>% bind_rows()
+}
+
+# Unir todo en un archivo
+df_final <- lapply(archivos, procesar_archivo) %>% bind_rows()
+
+# guardar el nuevo dataframe como un csv
+write.csv(df_final, "tasa_cambio_historico.csv", row.names = FALSE)
+
